@@ -22,6 +22,17 @@ engine.name = "Shingle"
 
 local Lay = include("lib/layout")
 local B = include("lib/beach")
+-- the opening screen (splash() further down is a stone's, in the sea)
+local Opening = include("lib/splash")
+local opening_t0 = nil     -- the opening plays until opening_t0 + Opening.DUR, or a key
+
+local function opening()
+  return opening_t0 ~= nil and util.time() < opening_t0 + Opening.DUR
+end
+local function skip_opening()
+  if opening() then opening_t0 = nil; return true end
+  return false
+end
 
 local g = grid.connect()
 local m_in
@@ -528,6 +539,11 @@ local function draw_msg(now)
 end
 
 function redraw()
+  if opening() then
+    Opening.draw(util.time() - opening_t0)
+    screen.update()
+    return
+  end
   screen.clear()
   screen.aa(0)
   screen.font_face(1)
@@ -555,6 +571,28 @@ local D50 = controlspec.new(0.004, 0.15, "exp", 0, 0.03, "m")
 
 local function grid_redraw()
   if not g or not g.device then return end
+  if opening() then
+    -- the opening: the swell rolling in towards a bank of stones on the
+    -- right, fading out with it
+    local t = util.time() - opening_t0
+    local fade = util.clamp(Opening.DUR - t, 0, 1)
+    g:all(0)
+    for x = 1, 16 do
+      local bank = 9 - math.max(0, x - 9)    -- the stones' first row
+      for y = 1, 8 do
+        local l = 0
+        if y >= bank then
+          l = 2
+        elseif y >= 5 then
+          local w = math.sin(x * 0.8 - t * 6) * 0.5 + 0.5
+          l = 1 + w * w * 6
+        end
+        g:led(x, y, math.floor(l * fade + 0.5))
+      end
+    end
+    g:refresh()
+    return
+  end
   place_toe()
   g:all(0)
   local now = util.time()
@@ -603,6 +641,7 @@ local function grid_redraw()
 end
 
 local function grid_key(x, y, z)
+  if z == 1 and skip_opening() then return end
   if z == 0 then return end
   if y <= 6 then
     local X = Xof((x - 0.5) * 8)
@@ -646,6 +685,7 @@ end
 -- controls
 
 function enc(n, d)
+  if skip_opening() then return end
   if k1 and n == 1 then
     page = util.clamp(page + d, 1, #PAGES)
     return
@@ -677,6 +717,7 @@ function key(n, z)
     k1 = z == 1
     return
   end
+  if z == 1 and skip_opening() then return end
   if page == 2 then
     if n == 2 then walking = (z == 1) and -1 or ((walking == -1) and 0 or walking)
     else walking = (z == 1) and 1 or ((walking == 1) and 0 or walking) end
@@ -792,6 +833,7 @@ local function life()
 end
 
 function init()
+  opening_t0 = util.time()
   add_params()
   util.make_dir(DATA)
   if util.file_exists(DATA .. "state.pset") then params:read(DATA .. "state.pset") end
@@ -803,7 +845,7 @@ function init()
   last_t = util.time()
   ready = true
   clock.run(life)
-  say("the sea on the shingle", 2.5)
+  say("the sea on the shingle", Opening.DUR + 2.5)
 end
 
 function cleanup()
