@@ -35,6 +35,11 @@ local function skip_opening()
 end
 
 local g = grid.connect()
+-- the grid's keys across and down: 8 x 8, 16 x 8 or 16 x 16
+local function grid_size()
+  local c, r = g.cols or 0, g.rows or 0
+  return c > 0 and math.min(c, 16) or 16, r > 0 and math.min(r, 16) or 8
+end
 local m_in
 
 local DATA = _path.data .. "shingle/"
@@ -561,30 +566,37 @@ function redraw()
 end
 
 -- ------------------------------------------------------------------------
--- the grid: the beach in section on rows 1 to 6 (press the sea: a stone
--- lands there; press the shingle: a step there); the pebbles on row 7,
--- the waves on row 8; skim and a big wave, the tide down and up, at the
--- right
+-- the grid: the beach in section on all its rows but two (press the sea: a
+-- stone lands there; press the shingle: a step there); under it the pebbles,
+-- then the waves; skim and a big wave, the tide down and up, at the right
 
 local HS = controlspec.new(0.1, 2.5, "exp", 0, 0.5, "m")
 local D50 = controlspec.new(0.004, 0.15, "exp", 0, 0.03, "m")
 
+-- the beach's rows, and how many keys the pebbles and the waves have: the
+-- last two columns are buttons, a dark one before them if there is room
+local function grid_parts(cols, rows) return rows - 2, cols - (cols > 8 and 3 or 2) end
+
 local function grid_redraw()
   if not g or not g.device then return end
+  local cols, rows = grid_size()
   if opening() then
     -- the opening: the swell rolling in towards a bank of stones on the
     -- right, fading out with it
     local t = util.time() - opening_t0
     local fade = util.clamp(Opening.DUR - t, 0, 1)
     g:all(0)
-    for x = 1, 16 do
-      local bank = 9 - math.max(0, x - 9)    -- the stones' first row
-      for y = 1, 8 do
+    for x = 1, cols do
+      -- drawn on sixteen by eight, whatever the grid's size
+      local gx = (x - 0.5) * 16 / cols + 0.5
+      local bank = 9 - math.max(0, gx - 9)    -- the stones' first row
+      for y = 1, rows do
+        local gy = (y - 0.5) * 8 / rows + 0.5
         local l = 0
-        if y >= bank then
+        if gy >= bank then
           l = 2
-        elseif y >= 5 then
-          local w = math.sin(x * 0.8 - t * 6) * 0.5 + 0.5
+        elseif gy >= 5 then
+          local w = math.sin(gx * 0.8 - t * 6) * 0.5 + 0.5
           l = 1 + w * w * 6
         end
         g:led(x, y, math.floor(l * fade + 0.5))
@@ -599,8 +611,9 @@ local function grid_redraw()
   local incoming = B.incoming(now)
   local Xs = shore_X()
   local dr = sound and sound[2].draw
-  for gx = 1, 16 do
-    local X = Xof((gx - 0.5) * 8)
+  local beach, keys = grid_parts(cols, rows)
+  for gx = 1, cols do
+    local X = Xof((gx - 0.5) * 128 / cols)
     local yb = sy(bed_z(X))
     local yw = nil
     local foam, mob = false, 0
@@ -616,8 +629,8 @@ local function grid_redraw()
         mob = dr.mob[j] or 0
       end
     end
-    for r = 1, 6 do
-      local y = 20 + (r - 0.5) * 7
+    for r = 1, beach do
+      local y = 20 + (r - 0.5) * 42 / beach
       local l = 0
       if y >= yb then
         l = (mob > 0.02 and math.random() < 0.6) and 9 or 2
@@ -627,38 +640,40 @@ local function grid_redraw()
       g:led(gx, r, l)
     end
   end
-  local dn = util.round(D50:unmap(B.p.d50) * 12) + 1
-  local hn = util.round(HS:unmap(B.p.hs) * 12) + 1
-  for x = 1, 13 do
-    g:led(x, 7, (x == dn) and 12 or ((x < dn) and 3 or 1))
-    g:led(x, 8, (x == hn) and 12 or ((x < hn) and 3 or 1))
+  local dn = util.round(D50:unmap(B.p.d50) * (keys - 1)) + 1
+  local hn = util.round(HS:unmap(B.p.hs) * (keys - 1)) + 1
+  for x = 1, keys do
+    g:led(x, rows - 1, (x == dn) and 12 or ((x < dn) and 3 or 1))
+    g:led(x, rows, (x == hn) and 12 or ((x < hn) and 3 or 1))
   end
-  g:led(15, 7, #stones > 0 and 12 or 5)
-  g:led(16, 7, 8)
-  g:led(15, 8, 4)
-  g:led(16, 8, 4)
+  g:led(cols - 1, rows - 1, #stones > 0 and 12 or 5)
+  g:led(cols, rows - 1, 8)
+  g:led(cols - 1, rows, 4)
+  g:led(cols, rows, 4)
   g:refresh()
 end
 
 local function grid_key(x, y, z)
   if z == 1 and skip_opening() then return end
   if z == 0 then return end
-  if y <= 6 then
-    local X = Xof((x - 0.5) * 8)
+  local cols, rows = grid_size()
+  local beach, keys = grid_parts(cols, rows)
+  if y <= beach then
+    local X = Xof((x - 0.5) * 128 / cols)
     if X < shore_X() then
       throw_to(X, 0.02 + math.random() * 0.04)
     else
       local dist = math.abs(X - you_X()) + 1
       engine.step(B.p.d50, 0, 4 / (4 + dist))
     end
-  elseif y == 7 then
-    if x <= 13 then params:set("pebbles", D50:map((x - 1) / 12))
-    elseif x == 15 then throw(0.04, 12, math.rad(-4), true)
-    elseif x == 16 then B.big(util.time()) end
-  elseif y == 8 then
-    if x <= 13 then params:set("waves", HS:map((x - 1) / 12))
-    elseif x == 15 then params:delta("tide", -2)
-    elseif x == 16 then params:delta("tide", 2) end
+  elseif y == rows - 1 then
+    if x <= keys then params:set("pebbles", D50:map((x - 1) / (keys - 1)))
+    elseif x == cols - 1 then throw(0.04, 12, math.rad(-4), true)
+    elseif x == cols then B.big(util.time()) end
+  elseif y == rows then
+    if x <= keys then params:set("waves", HS:map((x - 1) / (keys - 1)))
+    elseif x == cols - 1 then params:delta("tide", -2)
+    elseif x == cols then params:delta("tide", 2) end
   end
 end
 

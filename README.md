@@ -89,11 +89,13 @@ rises as it goes up. **Skimmed**, a stone touches the water again and
 again, losing speed each time, the touches closer and closer, until it
 goes in.
 
-**Grid** (optional): rows 1 to 6 are the beach in section, the sea on
-the left: the water, the foam, the stones moving. Press the sea and a
-stone lands there; press the stones and you step there. Row 7 chooses the
-stones (1 to 13), skims a stone (15) or calls a big wave (16); row 8
-chooses the waves (1 to 13) and lowers or raises the tide (15, 16).
+**Grid** (optional; 64, 128 or 256): all its rows but the last two are the
+beach in section, the sea on the left: the water, the foam, the stones
+moving. Press the sea and a stone lands there; press the stones and you
+step there. The row under it chooses the stones, from gravel to cobbles;
+its last two keys skim a stone and call a big wave. The bottom row
+chooses the waves, from calm to storm; its last two keys lower and raise
+the tide.
 
 **MIDI**: every key throws a stone into the sea, the lower the bigger
 (its bubble rings lower), the harder the further. CC 1 the waves, CC 2
