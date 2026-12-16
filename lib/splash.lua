@@ -201,7 +201,7 @@ function S.draw(t)
     screen.font_size(8)
     screen.level(lv(util.clamp((t - SUB0) / 0.35, 0, 1) * 10 * fade))
     screen.move(64, 63)
-    screen.text_center("the sea on a beach of pebbles")
+    screen.text_center("the sea on a pebble beach")
   end
 end
 
