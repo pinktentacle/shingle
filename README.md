@@ -1,5 +1,7 @@
 # shingle
 
+![the opening](screenshots/opening.png)
+
 The sea on a beach of pebbles, seen in section: you stand on the crest
 of the bank, the waves come in from the left, break, and their water
 runs up the stones, stops, and comes back down, rolling the pebbles with
@@ -9,10 +11,6 @@ high and how loud, comes from the water's flow and the stones' size.
 Change the waves, the tide, the stones (gravel hisses, cobbles knock);
 throw a stone into the sea, skim one, call a big wave; walk along the
 shore and hear the shingle under your feet.
-
-![the swash running up a beach of pebbles, and a stone thrown](screenshots/beach.png)
-![a steep bank of cobbles: you have gone down to the water's edge to skim a stone](screenshots/cobbles.png)
-![the bay from above: the swell comes in at an angle, so each wave breaks along the shore from one end to the other](screenshots/bay.png)
 
 ## Install
 
@@ -34,10 +32,29 @@ shore and hear the shingle under your feet.
 | K1 + K3 | where you stand: on the crest, at the water's edge |
 | K1 + E1 | page: the beach, the bay |
 
+The first page is the beach in section. The sea is on the left, the bank of
+stones rises on the right, and the small figure on the crest is you.
+
+![the swash running up a beach of pebbles, and a stone thrown](screenshots/beach.png)
+
+The stones also shape the bank: gravel lies gentle and cobbles stand steep, as
+in the picture, where the stones are cobbles. Here you have gone down to the
+water's edge to skim a stone.
+
+![a steep bank of cobbles: you have gone down to the water's edge to skim a stone](screenshots/cobbles.png)
+
 **The bay** shows the shore from above, the swell's crests coming in, the
 swash running up the stones all along. There E2 turns the swell's
 direction, E3 its period, and holding K2 or K3 walks you along the shore,
 left or right, on the stones.
+
+In the picture, the sea is at the top and the stones at the bottom. Each line
+coming down from the top is a wave crest, and here the swell comes in at an
+angle, so each wave reaches the shore from one end to the other. The speckled
+band along the shore is the swash running up the stones. The oval is you,
+seen from above. The small line at the top right shows the swell's direction.
+
+![the bay from above: the swell comes in at an angle, so each wave breaks along the shore from one end to the other](screenshots/bay.png)
 
 ## How it plays
 
